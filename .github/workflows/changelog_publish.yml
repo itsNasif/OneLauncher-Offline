@@ -19,6 +19,8 @@ jobs:
       GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
 
       # The launcher reads releases/latest/download/changelog.json, so the
       # snapshot of release bodies always lives on the latest release.
@@ -43,14 +45,13 @@ jobs:
               tag = r.get("tag_name") or ""
               if tag.startswith("oneclient-"):
                   ver = tag[len("oneclient-"):]
-              elif tag.startswith("v-"):
-                  ver = tag[len("v-"):]
               else:
                   continue
               body = (r.get("body") or "")
               body = re.sub(r"^Automated release for OneClient [^\n]*\s*", "", body)
-              if ver not in by_version:
-                  by_version[ver] = body
+              body = re.sub(r"\n+---\s*\n+\*\*Note:\*\*.*$", "", body, flags=re.DOTALL).strip()
+              if body and ver not in by_version:
+                  by_version[ver] = f"\n{body}\n\n"
                   order.append(ver)
 
           merged = []
