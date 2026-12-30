@@ -9,11 +9,15 @@ on:
       run_id:
         description: Nightly run ID whose artifacts to publish
         required: true
-        default: '48966974256'
+        default: '52751564458'
+      fallback_run_id:
+        description: Optional fallback Nightly run ID for any missing artifact (e.g. CLI)
+        required: false
+        default: ''
       tag:
         description: Release tag to upload assets to
         required: true
-        default: v-2.14.1
+        default: oneclient-2.16.1
 
 permissions:
   contents: write
@@ -23,6 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
 
       # Sequential API downloads, with pauses between files: fetching all of a
       # run's artifacts in parallel gets every connection reset by the blob
@@ -33,29 +39,42 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RUN_ID: ${{ inputs.run_id }}
+          FALLBACK_RUN_ID: ${{ inputs.fallback_run_id }}
         run: |
           set -euo pipefail
           mkdir -p artifacts
-          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/artifacts?per_page=100" \
-            --jq '.artifacts[] | "\(.id) \(.name)"' | while read -r id name; do
-              echo "Downloading ${name} (${id})"
-              ok=0
-              for attempt in 1 2 3; do
-                if curl -fsSL --retry 3 --retry-delay 10 \
-                     -H "Authorization: Bearer ${GH_TOKEN}" \
-                     -H "Accept: application/vnd.github+json" \
-                     "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/${id}/zip" \
-                     -o "artifacts/${name}"; then
-                  ok=1
-                  break
+          download_from_run() {
+            local run_id="$1"
+            local only_missing="$2"
+            gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${run_id}/artifacts?per_page=100" \
+              --jq '.artifacts[] | "\(.id) \(.name)"' | while read -r id name; do
+                if [ "$only_missing" = "1" ] && [ -f "artifacts/${name}" ]; then
+                  echo "Skipping ${name} (already downloaded)"
+                  continue
                 fi
-                echo "attempt ${attempt} failed, waiting before retry"
-                sleep 20
+                echo "Downloading ${name} (${id}) from run ${run_id}"
+                ok=0
+                for attempt in 1 2 3; do
+                  if curl -fsSL --retry 3 --retry-delay 10 \
+                       -H "Authorization: Bearer ${GH_TOKEN}" \
+                       -H "Accept: application/vnd.github+json" \
+                       "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/${id}/zip" \
+                       -o "artifacts/${name}"; then
+                    ok=1
+                    break
+                  fi
+                  echo "attempt ${attempt} failed, waiting before retry"
+                  sleep 15
+                done
+                [ "$ok" = "1" ] || { echo "::error::failed to download ${name}"; exit 1; }
+                ls -lh "artifacts/${name}"
+                sleep 3
               done
-              [ "$ok" = "1" ] || { echo "::error::failed to download ${name}"; exit 1; }
-              ls -la "artifacts/${name}"
-              sleep 5
-            done
+          }
+          download_from_run "$RUN_ID" "0"
+          if [ -n "$FALLBACK_RUN_ID" ]; then
+            download_from_run "$FALLBACK_RUN_ID" "1"
+          fi
           ls -la artifacts
 
       - name: Rename artifacts and build checksums
@@ -65,6 +84,7 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="${TAG_NAME#v-}"
+          VERSION="${VERSION#oneclient-}"
           PREFIX="OneLauncher-${VERSION}"
           mkdir -p stage
           copy_one() {
@@ -72,6 +92,15 @@ jobs:
             [ -n "$src" ] || { echo "::error::artifact matching '$1' not found"; exit 1; }
             cp "$src" "stage/$2"
             echo "$2 <- $1"
+          }
+          copy_optional() {
+            src="$(find artifacts -name "$1" -type f | head -n1 || true)"
+            if [ -n "$src" ]; then
+              cp "$src" "stage/$2"
+              echo "$2 <- $1"
+            else
+              echo "::warning::optional artifact '$1' not found"
+            fi
           }
           copy_one 'oneclient_app-windows-x86_64.exe'  "${PREFIX}-windows-x64.exe"
           copy_one 'oneclient_app-windows-aarch64.exe' "${PREFIX}-windows-arm64.exe"
@@ -83,8 +112,14 @@ jobs:
           copy_one 'oneclient_app_*_amd64.deb'         "${PREFIX}-linux-x64.deb"
           copy_one 'oneclient_app-*-1.x86_64.rpm'      "${PREFIX}-linux-x64.rpm"
           copy_one 'oneclient_app-linux-x86_64'        "${PREFIX}-linux-x64-bin"
+          # CLI binaries
+          copy_optional 'oneclient-cli-windows-x86_64.exe'  "${PREFIX}-cli-windows-x64.exe"
+          copy_optional 'oneclient-cli-windows-aarch64.exe' "${PREFIX}-cli-windows-arm64.exe"
+          copy_optional 'oneclient-cli-darwin-aarch64'      "${PREFIX}-cli-macos-arm64"
+          copy_optional 'oneclient-cli-darwin-x86_64'       "${PREFIX}-cli-macos-x64"
+          copy_optional 'oneclient-cli-linux-x86_64'        "${PREFIX}-cli-linux-x64"
           (cd stage && sha256sum OneLauncher-* > SHA256SUMS.txt)
-          ls -la stage
+          ls -lh stage
           cat stage/SHA256SUMS.txt
 
       - name: Include changelog.json from repository
