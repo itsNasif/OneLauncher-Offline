@@ -18,18 +18,59 @@ jobs:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_REPO: ${{ github.repository }}
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
       # The launcher reads releases/latest/download/changelog.json, so the
-      # snapshot of the last 50 release bodies always lives on the latest release.
-      - name: Build changelog.json from release bodies
+      # snapshot of release bodies always lives on the latest release.
+      # Live GitHub release bodies override matching versions, while any older
+      # versions tracked in the repo's changelog.json are preserved.
+      - name: Build changelog.json from release bodies and repo history
         run: |
-          gh api "repos/$GH_REPO/releases?per_page=50" --jq '[.[]
-            | select(.draft | not)
-            | select(.tag_name | startswith("oneclient-"))
-            | {
-                version: (.tag_name | ltrimstr("oneclient-")),
-                body: ((.body // "") | sub("^Automated release for OneClient [^\n]*\\s*"; ""))
-              }]' > changelog.json
-          jq -r '.[].version' changelog.json
+          gh api "repos/$GH_REPO/releases?per_page=100" > /tmp/releases.json
+          python3 - <<'PY'
+          import json, os, re
+
+          releases = json.load(open("/tmp/releases.json", encoding="utf-8"))
+          base = []
+          if os.path.exists("changelog.json"):
+              base = json.load(open("changelog.json", encoding="utf-8"))
+
+          by_version = {}
+          order = []
+          for r in releases:
+              if r.get("draft"):
+                  continue
+              tag = r.get("tag_name") or ""
+              if tag.startswith("oneclient-"):
+                  ver = tag[len("oneclient-"):]
+              elif tag.startswith("v-"):
+                  ver = tag[len("v-"):]
+              else:
+                  continue
+              body = (r.get("body") or "")
+              body = re.sub(r"^Automated release for OneClient [^\n]*\s*", "", body)
+              if ver not in by_version:
+                  by_version[ver] = body
+                  order.append(ver)
+
+          merged = []
+          seen = set()
+          for ver in order:
+              merged.append({"version": ver, "body": by_version[ver]})
+              seen.add(ver)
+          for entry in base:
+              ver = entry.get("version")
+              if ver and ver not in seen:
+                  merged.append({"version": ver, "body": entry.get("body", "")})
+                  seen.add(ver)
+
+          with open("changelog.json", "w", encoding="utf-8", newline="\n") as f:
+              json.dump(merged[:50], f, ensure_ascii=False, separators=(",", ":"))
+              f.write("\n")
+
+          print("Published versions:", ", ".join(e["version"] for e in merged[:15]))
+          print("Total entries:", len(merged[:50]))
+          PY
 
       # GitHub's "latest" pointer lags a few seconds behind a fresh publish, so
       # on publish upload to the triggering release instead of asking for latest.

@@ -302,13 +302,11 @@ mod tests {
 
     #[test]
     fn signed_out_and_offline_chat_states_stay_out_of_sentry() {
-        use oneclient_auth::AuthError;
         use oneclient_polyplus::PlusError;
 
         assert!(PlusError::NoAccount.is_sentry_excluded());
         assert!(PlusError::OfflineAccount.is_sentry_excluded());
         assert!(PlusError::NotConnected.is_sentry_excluded());
-        assert!(PlusError::Auth(AuthError::OfflineRequiresMicrosoft).is_sentry_excluded());
         assert!(!PlusError::Client("boom".into()).is_sentry_excluded());
     }
 }

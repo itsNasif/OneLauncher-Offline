@@ -11,7 +11,9 @@ pub mod status;
 
 pub use cache::{EtagPolicy, Fetched, commit_etag, fetch_cached};
 pub use config::NetConfig;
-pub use download::{download_verified, fetch_verified, matches_on_disk};
+pub use download::{
+    download_verified, download_verified_with_headers, fetch_verified, matches_on_disk,
+};
 pub use download_control::{
     ControlHandle, DownloadControl, RegisteredDownload, begin_download_session, cancel, cancel_all,
     clear_global_cancel, clear_global_state, global as global_download_control, pause, pause_all,
@@ -21,3 +23,7 @@ pub use error::{NetworkFailure, RequestError, classify_network_failure, error_ch
 pub use request::*;
 pub use response::*;
 pub use service::RequestClient;
+
+pub fn install_crypto_provider() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+}

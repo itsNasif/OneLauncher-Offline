@@ -14,7 +14,7 @@ use super::page::{
 use super::parts::{BACK_YAW, CapeSource, CoverThumb, FRONT_YAW, LookThumb, money, price_label};
 use crate::components::{
     Button, ColorPicker, ColorSlot, Icon, IconType, ScrollArea, Segment, SegmentedControl,
-    TextInput,
+    TextInput, dropped_skin,
 };
 use crate::hooks::wardrobe::{
     CapeImportSource, ColorEdit, CosmeticBundleKeys, WardrobeAction, use_cosmetic_bundle, use_transactions,
@@ -353,8 +353,7 @@ impl Component for PreviewPanel {
             _ => None,
         };
 
-        let show_back = matches!(picked, Some(Selection::MojangCape(_)))
-            || owned.is_some_and(|group| BACK_VIEW_TYPES.contains(&group.kind));
+        let show_back = faces_back(picked.as_ref(), owned.map(|group| group.kind));
 
         let variants = owned
             .map(|group| (group, variant_options(group)))
@@ -1636,6 +1635,19 @@ impl Component for AddTexturePanel {
         let slim = use_state(|| false);
         let mut message = use_state(|| None::<String>);
 
+        let mut skin_drop = dropped_skin();
+        let incoming = skin_drop.read().clone();
+        use_side_effect_with_deps(&(incoming, cape), move |(incoming, cape)| {
+            if !*cape
+                && let Some(path) = incoming
+            {
+                let mut source = source;
+                source.set(TextureSource::File);
+                file.set(Some(path.clone()));
+                skin_drop.set(None);
+            }
+        });
+
         let account = self.account;
         let close = self.on_close.clone();
         let done = self.on_close.clone();
@@ -1867,5 +1879,38 @@ impl Component for AddTexturePanel {
 
     fn render_key(&self) -> DiffKey {
         DiffKey::U64(u64::from(self.kind == Kind::Cape))
+    }
+}
+
+fn faces_back(picked: Option<&Selection>, owned: Option<api::CosmeticType>) -> bool {
+    matches!(picked, Some(Selection::MojangCape(_)))
+        || owned.is_some_and(|kind| BACK_VIEW_TYPES.contains(&kind))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nothing_picked_faces_front() {
+        assert!(!faces_back(None, None));
+    }
+
+    #[test]
+    fn back_items_face_back() {
+        assert!(faces_back(Some(&Selection::MojangCape("a".into())), None));
+        for kind in BACK_VIEW_TYPES {
+            assert!(faces_back(Some(&Selection::Shop(1)), Some(kind)));
+        }
+    }
+
+    #[test]
+    fn other_picks_face_front() {
+        assert!(!faces_back(
+            Some(&Selection::Shop(1)),
+            Some(api::CosmeticType::Hat)
+        ));
+        assert!(!faces_back(Some(&Selection::Skin(1)), None));
+        assert!(!faces_back(Some(&Selection::Emote(1)), None));
     }
 }

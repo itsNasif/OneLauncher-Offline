@@ -1,3 +1,82 @@
+## 2.16.1 (2026-12-24)
+
+### Features
+
+- Merged all changes from OneLauncher Second 2.15.1, 2.16.0, 2.16.1, and subsequent changesets while preserving offline accounts (without requiring Microsoft sign-in), offline wardrobe (local skins, capes, outfits, and Java skin agent), username availability check & Load Skin preview, pause/cancel/resume download controls with persistent `.part` disk resume, and fat LTO release builds
+- Worlds can now be imported from a zip by dropping it on OneClient or with the Import World button
+- Double clicking an instance card launches it
+- Added a setting to hide the title bar buttons
+
+### Fixes
+
+- The back button now names the page it goes to after you go back by [simply-sunny](https://github.com/simply-sunny)
+- Optional bundle mods you turned on now keep updating after an instance moves to a new Minecraft version, and mods the new version no longer includes are removed by [Wyvest](https://github.com/Wyvest)
+- A mod you installed yourself now stays on until the newer version from a bundle has finished downloading
+- Mod updates for your last played instance now download when OneClient opens, and slow downloads ask whether to wait or play
+- Fixed the launcher sometimes using all of the memory on startup by [rozwader](https://github.com/rozwader)
+- The OneClient mod no longer updates bundles itself in instances where the launcher already does by [Wyvest](https://github.com/Wyvest)
+- Bundle mod downloads look up their versions in one request instead of one per file
+- Discord status comes back within a couple of minutes after Discord restarts
+- Fixed a black launcher window on some Windows OpenGL drivers
+- Fixed launcher stutter when opening tabs and scrolling with AMD OpenGL on Windows
+- Old downloaded images are now cleared when the launcher starts if they take up more than 512 MB
+- Fixed the library count in the download progress stopping short of its total
+- Stopped passing `UseBASE64Intrinsics` to Java versions that refuse to start with it
+- A minimized launcher no longer shows up as a tiny bar when a monitor is unplugged on Windows
+- Resource packs and shaders added from the Mods tab now go to Textures and Shaders, and adding one again moves it there if it was listed as a mod
+- Share Instance now says when sharing is not available yet instead of failing with an error
+- Fixed random window flicker on the Vulkan renderer
+- The launcher window now fits on small and scaled screens instead of opening under the taskbar
+
+## 2.16.0 (2026-12-17)
+
+### Features
+
+- Dropping a skin PNG on the launcher opens Wardrobe -> Skins -> Add skin with the file filled in, instead of importing it as a resource pack. by [simply-sunny](https://github.com/simply-sunny)
+
+### Fixes
+
+- Fixed bundle mods missing after a slow first download by [Wyvest](https://github.com/Wyvest)
+- Bundle updates no longer raise a loader version you picked by [Wyvest](https://github.com/Wyvest)
+- Signed-out, offline and disconnected Poly+ chat states no longer send crash reports by [Wyvest](https://github.com/Wyvest)
+- Offer Verify Files when the game reads a damaged class, and have it clear the remapped game jar cache by [Wyvest](https://github.com/Wyvest)
+- Fixed garbled characters in the warning shown when disabling a needed mod by [simply-sunny](https://github.com/simply-sunny)
+- Added duplicating instances in cluster settings by [rozwader](https://github.com/rozwader)
+- Write a crash report when the launcher fails before logging starts by [Wyvest](https://github.com/Wyvest)
+- The "Folder in use" button now says which instance is using the shared game folder by [Wyvest](https://github.com/Wyvest)
+- Clicking beside an image in the mod gallery viewer closes it by [notzorba](https://github.com/notzorba)
+- Pinned Mojang and Corretto Java 25 builds with known GC bugs are now replaced by a fixed build by [Wyvest](https://github.com/Wyvest)
+- Start maximized now works on Linux X11 window managers by [Wyvest](https://github.com/Wyvest)
+- Thread dump button on the Live Log by [oiupoyt](https://github.com/oiupoyt)
+- Lowered the default game memory to 1.5 GB on machines with about 4 GB of RAM by [Wyvest](https://github.com/Wyvest)
+- Show a confirmation dialog after uploading logs to mclo.gs by [k0shir0](https://github.com/k0shir0)
+- Send the game version and loader with mod downloads from Modrinth by [Wyvest](https://github.com/Wyvest)
+- The Java download from Mojang uses the same servers as the game files, so networks that block the legacy host no longer stop Java from installing by [Wyvest](https://github.com/Wyvest)
+- Mods a .mrpack lists as .disabled are installed switched off instead of enabled by [notzorba](https://github.com/notzorba)
+- Show native out of memory crashes as the PC running out of memory. by [Wyvest](https://github.com/Wyvest)
+- Fixed the launcher not opening when the OPENSSL_ia32cap environment variable is set by [Wyvest](https://github.com/Wyvest)
+- Find OSL modules on Modrinth when installing a missing mod by [Wyvest](https://github.com/Wyvest)
+- The description on a playtime badge lines up with its title on scaled displays by [notzorba](https://github.com/notzorba)
+- Replace a damaged cached copy when the same file is imported or downloaded again by [Wyvest](https://github.com/Wyvest)
+- Retry version and asset metadata cut off mid-download instead of failing the launch by [Wyvest](https://github.com/Wyvest)
+- Search installed mods by their author by [oiupoyt](https://github.com/oiupoyt)
+- Stopped the launcher from retrying a failed sign-in renewal on every request, which got accounts rate limited until a restart by [Wyvest](https://github.com/Wyvest)
+- The Play button on a theme card stays readable when the theme has a light accent color by [notzorba](https://github.com/notzorba)
+- Overview badges can be translated, and the Sessions and Days played cards can take a unit by [notzorba](https://github.com/notzorba)
+- Long mod names in the Updates available popup are cut off with an ellipsis instead of running over the buttons by [notzorba](https://github.com/notzorba)
+- Outfits and Skins no longer leave an empty gap under the tabs by [simply-sunny](https://github.com/simply-sunny)
+- Fixed a sign-in error after wearing or adding a skin by URL in the wardrobe by [Wyvest](https://github.com/Wyvest)
+- Let the game save before Stop kills it on Windows by [Wyvest](https://github.com/Wyvest)
+- Make curseforge blocked modpacks be downloadable manually. by [rozwader](https://github.com/rozwader)
+
+## 2.15.1 (2026-12-17)
+
+### Fixes
+
+- Keep updating bundle mods after an instance moves to a new game version
+- Bring back bundle mods removed from instances on a retired game version
+- Keep a cluster's mods when its game version stops getting bundles
+
 ## 2.15.0 (2026-12-15)
 
 ### Features

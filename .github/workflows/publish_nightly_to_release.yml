@@ -22,6 +22,8 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
       # Sequential API downloads, with pauses between files: fetching all of a
       # run's artifacts in parallel gets every connection reset by the blob
       # store ("failed after 5 retries"), and these artifacts are uploaded
@@ -85,17 +87,15 @@ jobs:
           ls -la stage
           cat stage/SHA256SUMS.txt
 
-      - name: Remove placeholder changelog.json asset if present
+      - name: Include changelog.json from repository
         shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG_NAME: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          asset_id="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG_NAME}" --jq '.assets[] | select(.name == "changelog.json") | .id')"
-          if [ -n "$asset_id" ]; then
-            echo "Deleting placeholder asset ${asset_id}"
-            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/assets/${asset_id}"
+          if [ -f changelog.json ]; then
+            cp changelog.json stage/changelog.json
+            echo "Staged changelog.json ($(wc -c < stage/changelog.json) bytes)"
+          else
+            echo "::warning::changelog.json not found in repository root"
           fi
 
       - name: Upload assets to the release

@@ -77,6 +77,7 @@ pub struct LauncherSettings {
     pub show_tray_icon: bool,
     pub dynamic_background_enabled: bool,
     pub start_maximized: bool,
+    pub hide_title_bar_buttons: bool,
     /// Windows only: `None` detects whether the GPU needs the frame-style workaround,
     /// `Some(true)`/`Some(false)` forces it on or off
     pub window_frame_fix: Option<bool>,
@@ -101,6 +102,7 @@ pub struct LauncherSettings {
     pub custom_meta_url_base: Option<String>,
     pub custom_plus_endpoint: Option<String>,
     pub nightly_bundles: bool,
+    pub cloud_sync: Option<bool>,
     pub data_dir: Option<PathBuf>,
     pub previous_data_dir: Option<PathBuf>,
 }
@@ -162,6 +164,7 @@ impl Default for LauncherSettings {
             show_tray_icon: true,
             dynamic_background_enabled: true,
             start_maximized: false,
+            hide_title_bar_buttons: false,
             window_frame_fix: None,
             animations_enabled: true,
             theme: "dark".to_string(),
@@ -184,6 +187,7 @@ impl Default for LauncherSettings {
             custom_meta_url_base: None,
             custom_plus_endpoint: None,
             nightly_bundles: false,
+            cloud_sync: None,
             data_dir: None,
             previous_data_dir: None,
         }
