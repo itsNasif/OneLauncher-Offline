@@ -55,6 +55,18 @@ sudo dnf install oneclient-bin
 
 </details>
 
+## Documentation
+
+Detailed documentation lives in the `docs/` directory:
+
+- [Getting started](docs/getting-started.md)
+- [Development guide](docs/development.md)
+- [Build & release](docs/build-and-release.md)
+- [Architecture](docs/architecture.md)
+- [Configuration & data](docs/configuration-and-data.md)
+- [Crates overview](docs/crates.md)
+- [FAQ](docs/faq.md)
+
 ## Contributing
 
 We welcome contributions! Please read our [contributing guidelines](CONTRIBUTING.md) before getting started.
