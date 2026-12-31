@@ -340,7 +340,7 @@ pub mod tray {
     const HELP_URL: &str = "https://discord.gg/polyfrost";
     #[cfg(target_os = "macos")]
     const REPORT_URL: &str =
-        "https://github.com/behindofficial/One-Launcher-offline/issues/new/choose";
+        "https://github.com/itsNasif/OneLauncher-Offline/issues/new/choose";
 
     #[cfg(target_os = "macos")]
     const ICON: &[u8] = include_bytes!("../icons/tray.png");
